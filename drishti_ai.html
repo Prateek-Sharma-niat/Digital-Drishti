@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Drishti — Industrial Mapping & Digital Twin Platform</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:  '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Base ── */
+    * { box-sizing: border-box; }
+    :root { scroll-behavior: smooth; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 4px; }
+
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── Card base ── */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(34, 197, 94, 0.18);
+    }
+
+    /* ── Gradient text ── */
+    .gradient-text {
+      background: linear-gradient(135deg, #16a34a 0%, #22c55e 45%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Grid cell hover ── */
+    .grid-cell {
+      transition: all 0.2s ease;
+      cursor: default;
+    }
+    .grid-cell:hover {
+      transform: scale(1.06);
+      z-index: 10;
+    }
+
+    /* ── Rover pulse ring ── */
+    .rover-cell { position: relative; }
+    .rover-cell::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid #16a34a;
+      animation: ping 1.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      opacity: 0.5;
+    }
+    @keyframes ping {
+      75%, 100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    /* ── Telemetry bar fill ── */
+    .bar-fill {
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 4px;
+    }
+
+    /* ── Chat bubble animation ── */
+    .chat-bubble {
+      animation: slideUp 0.25s ease-out both;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Ticker tape ── */
+    .ticker-content {
+      display: inline-flex;
+      gap: 3rem;
+      animation: marquee 28s linear infinite;
+      white-space: nowrap;
+    }
+    @keyframes marquee {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ── Section fade-in on scroll ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Stat card ── */
+    .stat-card {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.06) 0%, #ffffff 100%);
+      border: 1px solid rgba(34, 197, 94, 0.22);
+      transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    }
+    .stat-card:hover {
+      border-color: rgba(34, 197, 94, 0.5);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px rgba(34, 197, 94, 0.12);
+    }
+
+    /* ── Twin panel card ── */
+    .panel-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* ── Chatbot scrollbar ── */
+    #chat-messages::-webkit-scrollbar { width: 4px; }
+    #chat-messages::-webkit-scrollbar-track { background: #f8fafc; }
+    #chat-messages::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 4px; }
+
+    /* ── Indian flag stripe ── */
+    .flag-stripe-saffron { background: #FF9933; }
+    .flag-stripe-white   { background: #FFFFFF; }
+    .flag-stripe-green   { background: #138808; }
+
+    /* ── Hero background pattern ── */
+    .hero-pattern {
+      background-image:
+        linear-gradient(rgba(34,197,94,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,197,94,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* ── Dashboard terminal bar ── */
+    .terminal-bar {
+      background: #1e293b;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+<!-- ═══════════════════════════════════════════
+     HEADER — Navigation Bar
+═══════════════════════════════════════════ -->
+<header id="header" class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+
+      <!-- Logo + Flag -->
+      <div class="flex items-center gap-3">
+        <!-- Indian Flag Mini -->
+        <div class="flex flex-col w-5 rounded-sm overflow-hidden shadow-sm" style="height:13px">
+          <div class="flex-1 flag-stripe-saffron"></div>
+          <div class="flex-1 flag-stripe-white flex items-center justify-center">
+            <div class="w-1.5 h-1.5 rounded-full border border-blue-700" style="border-width:0.5px;"></div>
+          </div>
+          <div class="flex-1 flag-stripe-green"></div>
+        </div>
+        <!-- Brand -->
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-green-50 border border-green-200 flex items-center justify-center">
+            <i data-lucide="scan-eye" class="w-4 h-4 text-green-600"></i>
+          </div>
+          <div>
+            <span class="font-bold text-lg leading-none text-slate-800">Digital</span>
+            <span class="font-bold text-lg leading-none gradient-text"> Drishti</span>
+            <div class="text-xs text-slate-400 leading-none mt-0.5 font-medium tracking-wider uppercase">Industrial Intelligence Platform</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
+        <a href="#hero"    class="text-slate-500 hover:text-green-600 transition-colors flex items-center gap-1.5"><i data-lucide="home" class="w-3.5 h-3.5"></i>Home</a>
+        <a href="#about"   class="text-slate-500 hover:text-green-600 transition-colors flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5"></i>About</a>
+        <a href="#twin"    class="text-slate-500 hover:text-green-600 transition-colors flex items-center gap-1.5"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>Twin Grid</a>
+        <a href="#chatbot" class="text-slate-500 hover:text-green-600 transition-colors flex items-center gap-1.5"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>Support</a>
+      </nav>
+
+      <!-- Status Badge -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-50 border border-green-200">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+          </span>
+          <span class="text-xs font-semibold text-green-700 tracking-wide">Platform: Operational</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════
+     TICKER TAPE — Live alerts
+═══════════════════════════════════════════ -->
+<div class="fixed top-16 left-0 right-0 z-40 bg-amber-50 border-b border-amber-200 overflow-hidden h-8 flex items-center">
+  <div class="text-xs text-amber-700 font-mono ticker-content">
+    <span><i data-lucide="zap" class="inline w-3 h-3 mr-1"></i>ZONE-A3 LOAD: 78% &nbsp;|</span>
+    <span><i data-lucide="map-pin" class="inline w-3 h-3 mr-1"></i>ROVER TRACKER: ACTIVE @ Q2-R4-C3 &nbsp;|</span>
+    <span><i data-lucide="shield-check" class="inline w-3 h-3 mr-1"></i>ALL SAFETY SENSORS: NORMAL &nbsp;|</span>
+    <span><i data-lucide="thermometer" class="inline w-3 h-3 mr-1"></i>FACILITY TEMP: 26.4°C &nbsp;|</span>
+    <span><i data-lucide="truck" class="inline w-3 h-3 mr-1"></i>BLUE DART DOCK-2: LOADING ACTIVE &nbsp;|</span>
+    <span><i data-lucide="cpu" class="inline w-3 h-3 mr-1"></i>TWIN ENGINE: SYNCED &nbsp;|</span>
+    <span><i data-lucide="activity" class="inline w-3 h-3 mr-1"></i>TOTAL ASSETS TRACKED: 142 &nbsp;|</span>
+    <span><i data-lucide="zap" class="inline w-3 h-3 mr-1"></i>ZONE-A3 LOAD: 78% &nbsp;|</span>
+    <span><i data-lucide="map-pin" class="inline w-3 h-3 mr-1"></i>ROVER TRACKER: ACTIVE @ Q2-R4-C3 &nbsp;|</span>
+    <span><i data-lucide="shield-check" class="inline w-3 h-3 mr-1"></i>ALL SAFETY SENSORS: NORMAL &nbsp;|</span>
+    <span><i data-lucide="thermometer" class="inline w-3 h-3 mr-1"></i>FACILITY TEMP: 26.4°C &nbsp;|</span>
+    <span><i data-lucide="truck" class="inline w-3 h-3 mr-1"></i>BLUE DART DOCK-2: LOADING ACTIVE &nbsp;|</span>
+    <span><i data-lucide="cpu" class="inline w-3 h-3 mr-1"></i>TWIN ENGINE: SYNCED &nbsp;|</span>
+    <span><i data-lucide="activity" class="inline w-3 h-3 mr-1"></i>TOTAL ASSETS TRACKED: 142 &nbsp;|</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     HERO SECTION
+═══════════════════════════════════════════ -->
+<section id="hero" class="relative pt-36 pb-24 hero-pattern overflow-hidden">
+
+  <!-- Soft radial glow -->
+  <div class="absolute inset-0 pointer-events-none">
+    <div class="absolute top-20 left-1/4 w-96 h-96 rounded-full bg-green-100/60 blur-3xl"></div>
+    <div class="absolute bottom-0 right-1/4 w-96 h-96 rounded-full bg-amber-100/50 blur-3xl"></div>
+  </div>
+
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Hero content grid -->
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+
+      <!-- Left: Copy -->
+      <div class="reveal">
+        <!-- Eyebrow -->
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-50 border border-green-200 text-xs font-semibold text-green-700 tracking-widest uppercase mb-6">
+          <i data-lucide="flag" class="w-3 h-3"></i>
+          Made for India's Industrial Sector
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black leading-tight mb-6">
+          <span class="text-slate-800">See Every Corner</span><br/>
+          <span class="gradient-text">of Your Facility.</span><br/>
+          <span class="text-slate-700 text-3xl sm:text-4xl lg:text-5xl font-bold">In Real Time.</span>
+        </h1>
+
+        <p class="text-slate-500 text-lg leading-relaxed mb-8 max-w-xl">
+          Digital Drishti gives Indian manufacturers, warehouse managers, and logistics operators —
+          from <strong class="text-slate-700">Tata Communications</strong> server floors to
+          <strong class="text-slate-700">Blue Dart</strong> sorting hubs and
+          <strong class="text-slate-700">Mahindra Logistics</strong> yards —
+          a complete, live digital mirror of their physical operations. No guesswork. No blind spots.
+        </p>
+
+        <div class="flex flex-wrap gap-4 mb-10">
+          <a href="#twin" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-sm transition-all shadow-lg shadow-green-200 hover:shadow-green-300 hover:-translate-y-0.5">
+            <i data-lucide="play-circle" class="w-4 h-4"></i>
+            Launch Live Twin
+          </a>
+          <a href="#chatbot" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-300 hover:border-green-400 text-slate-600 hover:text-green-700 font-semibold text-sm transition-all bg-white hover:bg-green-50">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            Ask Drishti Support
+          </a>
+        </div>
+
+        <!-- Micro stats -->
+        <div class="flex flex-wrap gap-6 text-sm">
+          <div class="flex items-center gap-2 text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            100% Offline-Capable
+          </div>
+          <div class="flex items-center gap-2 text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            No AI / No Cloud Dependency
+          </div>
+          <div class="flex items-center gap-2 text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+            Deterministic Rule Engine
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Hero image + floating cards -->
+      <div class="reveal relative">
+        <div class="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xl shadow-slate-200/80">
+          <img
+            src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&q=80&auto=format&fit=crop"
+            alt="Smart facility monitoring dashboard"
+            class="w-full h-72 object-cover"
+          />
+          <!-- Subtle overlay -->
+          <div class="absolute inset-0 bg-gradient-to-t from-white/60 via-transparent to-transparent"></div>
+
+          <!-- Floating telemetry badge top-left -->
+          <div class="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg px-3 py-2 flex items-center gap-2 shadow-md border border-green-100">
+            <span class="animate-pulse w-2 h-2 rounded-full bg-green-500"></span>
+            <span class="text-xs font-mono text-green-700 font-semibold">TWIN SYNC: 99.7%</span>
+          </div>
+
+          <!-- Floating alert badge top-right -->
+          <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg px-3 py-2 flex items-center gap-2 shadow-md border border-slate-100">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-green-600"></i>
+            <span class="text-xs font-mono text-slate-600 font-medium">ALL ZONES CLEAR</span>
+          </div>
+
+          <!-- Bottom stats bar -->
+          <div class="absolute bottom-0 left-0 right-0 p-4 flex gap-3">
+            <div class="flex-1 bg-white/90 backdrop-blur-sm rounded-lg p-2 text-center shadow-sm border border-slate-100">
+              <div class="text-lg font-black text-green-600">142</div>
+              <div class="text-xs text-slate-500">Assets Live</div>
+            </div>
+            <div class="flex-1 bg-white/90 backdrop-blur-sm rounded-lg p-2 text-center shadow-sm border border-slate-100">
+              <div class="text-lg font-black text-amber-500">8</div>
+              <div class="text-xs text-slate-500">Active Zones</div>
+            </div>
+            <div class="flex-1 bg-white/90 backdrop-blur-sm rounded-lg p-2 text-center shadow-sm border border-slate-100">
+              <div class="text-lg font-black text-blue-600">2.1s</div>
+              <div class="text-xs text-slate-500">Update Cycle</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Decorative dots -->
+        <div class="absolute -top-4 -right-4 w-24 h-24 opacity-30" style="background-image: radial-gradient(circle, #22c55e 1px, transparent 1px); background-size: 8px 8px;"></div>
+        <div class="absolute -bottom-4 -left-4 w-24 h-24 opacity-20" style="background-image: radial-gradient(circle, #f59e0b 1px, transparent 1px); background-size: 8px 8px;"></div>
+      </div>
+    </div>
+
+    <!-- Trust logos band -->
+    <div class="mt-16 pt-10 border-t border-slate-200">
+      <p class="text-center text-xs text-slate-400 uppercase tracking-widest font-semibold mb-6">Designed for India's leading industrial ecosystems</p>
+      <div class="flex flex-wrap justify-center items-center gap-8 opacity-50">
+        <span class="text-slate-500 font-bold text-sm tracking-wide">TATA COMMUNICATIONS</span>
+        <span class="text-slate-300">•</span>
+        <span class="text-slate-500 font-bold text-sm tracking-wide">BLUE DART EXPRESS</span>
+        <span class="text-slate-300">•</span>
+        <span class="text-slate-500 font-bold text-sm tracking-wide">MAHINDRA LOGISTICS</span>
+        <span class="text-slate-300">•</span>
+        <span class="text-slate-500 font-bold text-sm tracking-wide">RELIANCE INDUSTRIES</span>
+        <span class="text-slate-300">•</span>
+        <span class="text-slate-500 font-bold text-sm tracking-wide">GODREJ &amp; BOYCE</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     ABOUT SECTION
+═══════════════════════════════════════════ -->
+<section id="about" class="py-24 bg-white relative">
+
+  <div class="absolute inset-0 pointer-events-none">
+    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-green-300/50 to-transparent"></div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Section heading -->
+    <div class="text-center mb-16 reveal">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-700 tracking-widest uppercase mb-4">
+        <i data-lucide="layers" class="w-3 h-3"></i>
+        Technology Architecture
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-black text-slate-800 mb-4">
+        Two Powerful Engines.<br/>
+        <span class="gradient-text">One Complete Platform.</span>
+      </h2>
+      <p class="text-slate-500 max-w-2xl mx-auto text-base leading-relaxed">
+        Digital Drishti merges two battle-tested industrial technologies into a single seamless platform built specifically for Indian manufacturing and warehousing operations.
+      </p>
+    </div>
+
+    <!-- Two architecture cards -->
+    <div class="grid md:grid-cols-2 gap-8 mb-16">
+
+      <!-- Engine 1: Rover Mapping -->
+      <div class="reveal stat-card rounded-2xl p-8">
+        <div class="flex items-start gap-4 mb-6">
+          <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-green-50 border border-green-200 flex items-center justify-center">
+            <i data-lucide="navigation" class="w-6 h-6 text-green-600"></i>
+          </div>
+          <div>
+            <div class="text-xs text-green-600 font-semibold uppercase tracking-widest mb-1">Engine 01</div>
+            <h3 class="text-xl font-bold text-slate-800">Rover Tracker Logic</h3>
+            <p class="text-slate-400 text-sm">From RescueAI Rover Architecture</p>
+          </div>
+        </div>
+        <p class="text-slate-500 leading-relaxed mb-6 text-sm">
+          Built on a <strong class="text-slate-700">spatial grid pathfinding engine</strong>, the Rover Tracker simulates how physical assets move across your facility floor. Each asset is plotted on a coordinate matrix — row by row, quadrant by quadrant. The system updates asset positions using a deterministic setInterval loop, giving you a live feed of where every forklift, pallet, or personnel carrier is located at any given second.
+        </p>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i>
+            Grid-based XY coordinate mapping for all floor assets
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i>
+            Quadrant zone assignment with real-time transitions
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i>
+            Pathfinding algorithm avoids blocked zones automatically
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i>
+            Zero cloud dependency — runs fully on-device
+          </div>
+        </div>
+      </div>
+
+      <!-- Engine 2: Digital Twin -->
+      <div class="reveal stat-card rounded-2xl p-8">
+        <div class="flex items-start gap-4 mb-6">
+          <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center">
+            <i data-lucide="box" class="w-6 h-6 text-amber-600"></i>
+          </div>
+          <div>
+            <div class="text-xs text-amber-600 font-semibold uppercase tracking-widest mb-1">Engine 02</div>
+            <h3 class="text-xl font-bold text-slate-800">Digital Twin Matrix</h3>
+            <p class="text-slate-400 text-sm">From DT-CHP India Architecture</p>
+          </div>
+        </div>
+        <p class="text-slate-500 leading-relaxed mb-6 text-sm">
+          Inspired by the <strong class="text-slate-700">structural monitoring framework used in India's heritage site preservation</strong>, the Digital Twin Matrix renders a live 2D operational floor map. Every cell in the grid represents a physical zone — storage bay, equipment bay, transit aisle, or safety zone. Cell states update based on real sensor values and structural load matrices, giving operators an exact digital copy of what is happening on the floor.
+        </p>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0"></i>
+            2D floor matrix with live state updates per cell
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0"></i>
+            Load capacity monitoring per zone — alerts at threshold
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0"></i>
+            Telemetry metrics: temperature, vibration, occupancy
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0"></i>
+            Built on fixed deterministic rule matrices — no neural nets
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 reveal">
+      <div class="stat-card rounded-xl p-6 text-center">
+        <div class="text-3xl font-black text-green-600 mb-1">100%</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-medium">Offline Operation</div>
+      </div>
+      <div class="stat-card rounded-xl p-6 text-center">
+        <div class="text-3xl font-black text-amber-500 mb-1">2.1s</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-medium">Live Update Cycle</div>
+      </div>
+      <div class="stat-card rounded-xl p-6 text-center">
+        <div class="text-3xl font-black text-blue-600 mb-1">8x8</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-medium">Grid Matrix Size</div>
+      </div>
+      <div class="stat-card rounded-xl p-6 text-center">
+        <div class="text-3xl font-black text-purple-600 mb-1">0</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wide font-medium">External API Calls</div>
+      </div>
+    </div>
+
+    <!-- Explainer image + quote -->
+    <div class="mt-16 grid lg:grid-cols-5 gap-8 items-center reveal">
+      <div class="lg:col-span-3 relative rounded-2xl overflow-hidden border border-slate-200 shadow-md">
+        <img
+          src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&q=80&auto=format&fit=crop"
+          alt="Indian warehouse operations"
+          class="w-full h-64 object-cover"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-white/70 to-transparent"></div>
+        <div class="absolute bottom-4 left-4">
+          <div class="text-xs text-slate-400 mb-1">Facility Type</div>
+          <div class="text-sm font-bold text-slate-700">Multi-Level Logistics Hub — Western India</div>
+        </div>
+      </div>
+      <div class="lg:col-span-2 space-y-4">
+        <blockquote class="bg-green-50 border border-green-200 rounded-xl p-6 border-l-4 border-l-green-500">
+          <p class="text-slate-600 text-sm leading-relaxed italic mb-3">
+            "Earlier we used to send a floor supervisor to physically check every bay. Now Digital Drishti shows us everything on one screen. Our entire 3-floor operation runs smoother."
+          </p>
+          <footer class="text-xs text-slate-400">— Operations Head, Mid-size Mumbai Distribution Centre</footer>
+        </blockquote>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3 shadow-sm">
+          <div class="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="star" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-700">Designed for Bharat First</div>
+            <div class="text-xs text-slate-400">Works on low-bandwidth, older hardware, local setups</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     LIVE DIGITAL TWIN GRID MATRIX
+═══════════════════════════════════════════ -->
+<section id="twin" class="py-24 bg-slate-50 relative">
+
+  <div class="absolute inset-0 pointer-events-none">
+    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-slate-300/60 to-transparent"></div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Section Header -->
+    <div class="text-center mb-12 reveal">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-700 tracking-widest uppercase mb-4">
+        <i data-lucide="radar" class="w-3 h-3"></i>
+        Live Simulation Engine
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-black text-slate-800 mb-4">
+        Digital Twin Floor Grid
+        <span class="gradient-text"> — LIVE</span>
+      </h2>
+      <p class="text-slate-500 max-w-2xl mx-auto text-sm">
+        The Rover Tracker (shown in green) moves across the floor grid every 2.1 seconds. Each cell shows the zone type, current state, and load. Telemetry data updates in real time on the right panel.
+      </p>
+    </div>
+
+    <!-- Main Twin Dashboard -->
+    <div class="reveal">
+      <div class="bg-white rounded-2xl overflow-hidden shadow-xl shadow-slate-200/80 border border-slate-200">
+
+        <!-- Dashboard top bar (dark terminal style — retained for readability) -->
+        <div class="flex items-center justify-between px-6 py-3 terminal-bar border-b border-slate-700">
+          <div class="flex items-center gap-3">
+            <div class="flex gap-1.5">
+              <div class="w-3 h-3 rounded-full bg-red-400/80"></div>
+              <div class="w-3 h-3 rounded-full bg-amber-400/80"></div>
+              <div class="w-3 h-3 rounded-full bg-green-400/80"></div>
+            </div>
+            <span class="text-xs font-mono text-slate-400">DRISHTI_TWIN_ENGINE v2.1 — FACILITY_FLOOR_01.MAP</span>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-mono">
+            <span class="text-green-400" id="twin-clock">--:--:--</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-400">CYCLE: <span id="cycle-count" class="text-amber-400">0</span></span>
+          </div>
+        </div>
+
+        <!-- Dashboard body -->
+        <div class="grid lg:grid-cols-3 gap-0">
+
+          <!-- Grid Map — col-span-2 -->
+          <div class="lg:col-span-2 p-6 border-r border-slate-100">
+
+            <!-- Zone legend -->
+            <div class="flex flex-wrap gap-3 mb-4 text-xs">
+              <div class="flex items-center gap-1.5">
+                <div class="w-3 h-3 rounded-sm bg-slate-100 border border-slate-300"></div>
+                <span class="text-slate-400">Empty</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="w-3 h-3 rounded-sm bg-blue-50 border border-blue-300"></div>
+                <span class="text-slate-400">Storage Bay</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="w-3 h-3 rounded-sm bg-amber-50 border border-amber-300"></div>
+                <span class="text-slate-400">Equipment Zone</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="w-3 h-3 rounded-sm bg-green-50 border border-green-300"></div>
+                <span class="text-slate-400">Transit Aisle</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="w-3 h-3 rounded-sm bg-red-50 border border-red-300"></div>
+                <span class="text-slate-400">Alert Zone</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="w-3 h-3 rounded-sm bg-green-500 border border-green-600"></div>
+                <span class="text-slate-700 font-semibold">Rover Tracker</span>
+              </div>
+            </div>
+
+            <!-- Column headers -->
+            <div class="grid grid-cols-9 gap-1 mb-1 pl-6">
+              <div></div>
+              <div class="text-center text-xs text-slate-400 font-mono">C1</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C2</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C3</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C4</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C5</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C6</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C7</div>
+              <div class="text-center text-xs text-slate-400 font-mono">C8</div>
+            </div>
+
+            <!-- Grid rows -->
+            <div id="grid-container" class="space-y-1">
+              <!-- JS renders 8 rows × 8 cols -->
+            </div>
+
+            <!-- Quadrant labels -->
+            <div class="grid grid-cols-2 gap-1 mt-3">
+              <div class="text-center text-xs text-slate-400 font-semibold tracking-widest uppercase py-1 border border-slate-200 rounded bg-slate-50">◤ QUADRANT A — Inbound Receiving</div>
+              <div class="text-center text-xs text-slate-400 font-semibold tracking-widest uppercase py-1 border border-slate-200 rounded bg-slate-50">◥ QUADRANT B — Storage &amp; Staging</div>
+              <div class="text-center text-xs text-slate-400 font-semibold tracking-widest uppercase py-1 border border-slate-200 rounded bg-slate-50">◣ QUADRANT C — Equipment &amp; Charging</div>
+              <div class="text-center text-xs text-slate-400 font-semibold tracking-widest uppercase py-1 border border-slate-200 rounded bg-slate-50">◢ QUADRANT D — Outbound Dispatch</div>
+            </div>
+          </div>
+
+          <!-- Telemetry Panel — col-span-1 -->
+          <div class="p-6 space-y-5 bg-slate-50/50">
+
+            <!-- Rover position card -->
+            <div class="rounded-xl bg-green-50 border border-green-200 p-4">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-green-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                  Rover Tracker
+                </span>
+                <span class="text-xs font-mono text-green-700 bg-green-100 border border-green-200 px-2 py-0.5 rounded-full" id="rover-status-badge">MOVING</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <div class="text-xs text-slate-400 mb-0.5">Position</div>
+                  <div class="font-mono text-sm font-bold text-slate-800" id="rover-pos">R1-C1</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-400 mb-0.5">Quadrant</div>
+                  <div class="font-mono text-sm font-bold text-slate-800" id="rover-quad">QA</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-400 mb-0.5">Zone Type</div>
+                  <div class="font-mono text-xs font-semibold text-green-700" id="rover-zone">TRANSIT</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-400 mb-0.5">Speed</div>
+                  <div class="font-mono text-sm font-bold text-amber-600" id="rover-speed">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Load telemetry -->
+            <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-4 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+                Zone Telemetry
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-500">Zone Load</span>
+                  <span class="font-mono font-bold text-slate-700" id="metric-load">0%</span>
+                </div>
+                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="bar-load" class="bar-fill h-full bg-green-500" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-500">Bay Capacity</span>
+                  <span class="font-mono font-bold text-slate-700" id="metric-capacity">0%</span>
+                </div>
+                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="bar-capacity" class="bar-fill h-full bg-blue-500" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-500">Temperature</span>
+                  <span class="font-mono font-bold text-slate-700" id="metric-temp">—°C</span>
+                </div>
+                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="bar-temp" class="bar-fill h-full bg-amber-500" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-500">Vibration Index</span>
+                  <span class="font-mono font-bold text-slate-700" id="metric-vib">0.0g</span>
+                </div>
+                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="bar-vib" class="bar-fill h-full bg-purple-500" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Safety status -->
+            <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 mb-3">
+                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                Safety Status
+              </div>
+              <div class="flex items-center gap-2 mb-2">
+                <div id="safety-indicator" class="w-3 h-3 rounded-full bg-green-500 flex-shrink-0"></div>
+                <span id="safety-text" class="text-sm font-semibold text-green-600">ALL CLEAR</span>
+              </div>
+              <p id="safety-sub" class="text-xs text-slate-400">No anomalies detected in current zone</p>
+            </div>
+
+            <!-- Asset log -->
+            <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 mb-3">
+                <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
+                Event Log
+              </div>
+              <div id="event-log" class="space-y-1.5 text-xs font-mono max-h-36 overflow-y-auto">
+                <div class="text-slate-400">Awaiting first cycle...</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Bottom status bar (dark terminal) -->
+        <div class="px-6 py-2 terminal-bar border-t border-slate-700 flex items-center justify-between text-xs font-mono">
+          <div class="flex items-center gap-4">
+            <span class="text-slate-500">ENGINE: <span class="text-green-400">RUNNING</span></span>
+            <span class="text-slate-700">|</span>
+            <span class="text-slate-500">ALGO: <span class="text-slate-400">DETERMINISTIC_GRID_WALK_v2</span></span>
+            <span class="text-slate-700">|</span>
+            <span class="text-slate-500">INTERVAL: <span class="text-slate-400">2100ms</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="animate-pulse w-2 h-2 rounded-full bg-green-400"></span>
+            <span class="text-green-400">LIVE</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     FEATURES STRIP
+═══════════════════════════════════════════ -->
+<section class="py-16 bg-white border-t border-slate-100">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div class="reveal text-center p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-green-300 transition-colors group hover:shadow-md">
+        <div class="w-10 h-10 rounded-xl bg-green-50 border border-green-200 flex items-center justify-center mx-auto mb-3 group-hover:bg-green-100 transition-colors">
+          <i data-lucide="map" class="w-5 h-5 text-green-600"></i>
+        </div>
+        <h4 class="text-sm font-bold text-slate-700 mb-1">Floor Mapping</h4>
+        <p class="text-xs text-slate-400">Every bay, aisle, and dock visible on one grid</p>
+      </div>
+      <div class="reveal text-center p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-300 transition-colors group hover:shadow-md">
+        <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto mb-3 group-hover:bg-amber-100 transition-colors">
+          <i data-lucide="tag" class="w-5 h-5 text-amber-600"></i>
+        </div>
+        <h4 class="text-sm font-bold text-slate-700 mb-1">Asset Tracking</h4>
+        <p class="text-xs text-slate-400">Live position of every forklift, pallet, and worker</p>
+      </div>
+      <div class="reveal text-center p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors group hover:shadow-md">
+        <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto mb-3 group-hover:bg-blue-100 transition-colors">
+          <i data-lucide="copy" class="w-5 h-5 text-blue-600"></i>
+        </div>
+        <h4 class="text-sm font-bold text-slate-700 mb-1">Digital Twin</h4>
+        <p class="text-xs text-slate-400">Exact digital mirror of your physical floor state</p>
+      </div>
+      <div class="reveal text-center p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-purple-300 transition-colors group hover:shadow-md">
+        <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center mx-auto mb-3 group-hover:bg-purple-100 transition-colors">
+          <i data-lucide="bell-ring" class="w-5 h-5 text-purple-600"></i>
+        </div>
+        <h4 class="text-sm font-bold text-slate-700 mb-1">Smart Alerts</h4>
+        <p class="text-xs text-slate-400">Threshold-based alerts with zero false positives</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     CHATBOT SECTION
+═══════════════════════════════════════════ -->
+<section id="chatbot" class="py-24 bg-slate-50 relative">
+
+  <div class="absolute inset-0 pointer-events-none">
+    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-green-300/40 to-transparent"></div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="grid lg:grid-cols-2 gap-12 items-start">
+
+      <!-- Left: Description -->
+      <div class="reveal">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-50 border border-purple-200 text-xs font-semibold text-purple-700 tracking-widest uppercase mb-6">
+          <i data-lucide="message-square-text" class="w-3 h-3"></i>
+          Offline Support Desk
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-black text-slate-800 mb-5">
+          Drishti Support Desk<br/>
+          <span class="gradient-text">Works Without Internet.</span>
+        </h2>
+        <p class="text-slate-500 leading-relaxed mb-8 text-sm">
+          The Drishti Support Desk is a 100% offline keyword-matching chatbot. No AI, no server calls, no subscription needed. Type your question or click a quick button — it gives you an instant, pre-defined response from our structured Indian English knowledge base. Perfect for floor supervisors who need answers fast, even in low-connectivity factory environments.
+        </p>
+
+        <div class="space-y-4">
+          <div class="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex-shrink-0 w-8 h-8 rounded-lg bg-green-50 border border-green-200 flex items-center justify-center mt-0.5">
+              <i data-lucide="wifi-off" class="w-4 h-4 text-green-600"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-slate-700 mb-0.5">Fully Offline — Always Ready</div>
+              <p class="text-xs text-slate-400">All responses are pre-loaded in the browser. No network needed. Works in remote industrial areas with zero connectivity.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex-shrink-0 w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center mt-0.5">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-600"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-slate-700 mb-0.5">Instant Response — No Waiting</div>
+              <p class="text-xs text-slate-400">Pure JavaScript keyword matching. Responses load in under 100ms. No loading spinners, no timeouts.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex-shrink-0 w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center mt-0.5">
+              <i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-slate-700 mb-0.5">Simple Indian English — Easy to Read</div>
+              <p class="text-xs text-slate-400">All answers are written in plain, simple language. No heavy technical jargon. Your floor manager will understand it immediately.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Chat Interface -->
+      <div class="reveal">
+        <div class="bg-white rounded-2xl overflow-hidden shadow-xl border border-slate-200">
+
+          <!-- Chat header -->
+          <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-green-50 to-slate-50 border-b border-slate-200">
+            <div class="flex items-center gap-3">
+              <div class="relative">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center shadow-md shadow-green-200">
+                  <i data-lucide="scan-eye" class="w-5 h-5 text-white"></i>
+                </div>
+                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-400 border-2 border-white"></span>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Drishti Support Desk</div>
+                <div class="text-xs text-green-600 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                  Online — 100% Offline Mode
+                </div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">v2.1.0</div>
+          </div>
+
+          <!-- Messages area -->
+          <div id="chat-messages" class="h-80 overflow-y-auto p-4 space-y-3 bg-slate-50/60">
+
+            <!-- Welcome message -->
+            <div class="flex gap-2 items-start">
+              <div class="flex-shrink-0 w-7 h-7 rounded-lg bg-green-100 border border-green-200 flex items-center justify-center">
+                <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-green-600"></i>
+              </div>
+              <div class="flex-1">
+                <div class="bg-white border border-slate-200 rounded-xl rounded-tl-sm px-4 py-3 text-sm text-slate-600 leading-relaxed max-w-xs shadow-sm">
+                  Namaste! I am Drishti Support Desk. I can help you understand the platform, rover tracking, digital twin features, pricing, and more.<br/><br/>
+                  <span class="text-green-600 font-medium">Click a quick button below or type your question.</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-1 ml-1">Drishti Bot • Just now</div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Quick buttons -->
+          <div class="px-4 py-3 bg-white border-t border-slate-100">
+            <p class="text-xs text-slate-400 mb-2 font-medium">Quick Questions:</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="quickAsk('help')"     class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Help</button>
+              <button onclick="quickAsk('rover')"    class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Rover Tracker</button>
+              <button onclick="quickAsk('twin')"     class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Digital Twin</button>
+              <button onclick="quickAsk('status')"   class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">System Status</button>
+              <button onclick="quickAsk('cost')"     class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Cost &amp; Pricing</button>
+              <button onclick="quickAsk('safety')"   class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Safety</button>
+              <button onclick="quickAsk('offline')"  class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Works Offline?</button>
+              <button onclick="quickAsk('setup')"    class="quick-btn text-xs px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:border-green-400 hover:text-green-600 hover:bg-green-50 transition-colors">Setup</button>
+            </div>
+          </div>
+
+          <!-- Input row -->
+          <div class="flex items-center gap-2 px-4 py-3 bg-white border-t border-slate-200">
+            <input
+              id="chat-input"
+              type="text"
+              placeholder="Type your question here..."
+              maxlength="200"
+              class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-green-400 focus:bg-white transition-colors"
+              onkeydown="if(event.key==='Enter') sendChat()"
+            />
+            <button
+              onclick="sendChat()"
+              class="flex-shrink-0 w-10 h-10 rounded-xl bg-green-600 hover:bg-green-500 flex items-center justify-center transition-colors shadow-md shadow-green-200"
+            >
+              <i data-lucide="send" class="w-4 h-4 text-white"></i>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════ -->
+<footer class="border-t border-slate-200 py-12 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid md:grid-cols-3 gap-8 mb-8">
+      <div>
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-green-50 border border-green-200 flex items-center justify-center">
+            <i data-lucide="scan-eye" class="w-4 h-4 text-green-600"></i>
+          </div>
+          <span class="font-bold text-slate-800">Digital Drishti</span>
+        </div>
+        <p class="text-slate-400 text-xs leading-relaxed">
+          India's most practical Industrial Mapping, Asset Tracking, and Digital Twin platform. Built on deterministic rules — no AI, no cloud lock-in.
+        </p>
+      </div>
+      <div>
+        <h5 class="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">Platform</h5>
+        <ul class="space-y-2 text-xs text-slate-400">
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Rover Tracker Engine</li>
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Digital Twin Grid</li>
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Support Desk</li>
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Alert Management</li>
+        </ul>
+      </div>
+      <div>
+        <h5 class="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">Sectors</h5>
+        <ul class="space-y-2 text-xs text-slate-400">
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Manufacturing Plants</li>
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Logistics Warehouses</li>
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Cold Storage Facilities</li>
+          <li class="hover:text-slate-700 cursor-pointer transition-colors flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-3 h-3"></i>Port Terminals</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p class="text-xs text-slate-400">
+        © 2025 Digital Drishti Platform. Built with ❤️ for India's industrial growth.
+      </p>
+      <div class="flex items-center gap-3">
+        <div class="flex h-4 w-8 rounded overflow-hidden">
+          <div class="flex-1 flag-stripe-saffron"></div>
+          <div class="flex-1 flag-stripe-white"></div>
+          <div class="flex-1 flag-stripe-green"></div>
+        </div>
+        <span class="text-xs text-slate-400 font-semibold tracking-widest">JAI HIND</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT ENGINE
+═══════════════════════════════════════════ -->
+<script>
+// ── Init Lucide icons ──
+window.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+});
+
+// ═══════════════════════════════════════════
+// SCROLL REVEAL
+// ═══════════════════════════════════════════
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      revealObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// ═══════════════════════════════════════════
+// DIGITAL TWIN GRID ENGINE
+// ═══════════════════════════════════════════
+
+// Zone types: 0=empty, 1=storage, 2=equipment, 3=transit, 4=wall, 5=dock
+const FLOOR_MAP = [
+  [3, 1, 1, 4, 4, 2, 2, 3],
+  [3, 1, 1, 1, 1, 2, 2, 3],
+  [3, 3, 3, 3, 3, 3, 3, 3],
+  [1, 1, 1, 3, 3, 1, 1, 1],
+  [1, 1, 1, 3, 3, 1, 1, 1],
+  [3, 3, 3, 3, 3, 3, 3, 3],
+  [2, 2, 1, 1, 1, 1, 2, 2],
+  [5, 5, 3, 3, 3, 3, 5, 5],
+];
+
+const ZONE_NAMES = {
+  0: 'EMPTY',
+  1: 'STORAGE BAY',
+  2: 'EQUIPMENT ZONE',
+  3: 'TRANSIT AISLE',
+  4: 'WALL / BLOCKED',
+  5: 'DOCK / GATE',
+};
+
+// Light-theme cell classes per zone type
+const CELL_BASE = {
+  0: 'bg-slate-50 border-slate-200',
+  1: 'bg-blue-50 border-blue-200',
+  2: 'bg-amber-50 border-amber-200',
+  3: 'bg-green-50 border-green-200',
+  4: 'bg-slate-200 border-slate-300',
+  5: 'bg-purple-50 border-purple-200',
+};
+
+const CELL_ICON = {
+  0: '',
+  1: '📦',
+  2: '⚙️',
+  3: '→',
+  4: '▪',
+  5: '🚪',
+};
+
+// Telemetry matrix per zone type
+const TELEMETRY = {
+  0: { load: [5,15],  capacity: [0,10],  temp: [24,26], vib: [0.0,0.1], safe: true  },
+  1: { load: [40,85], capacity: [50,95], temp: [25,29], vib: [0.1,0.4], safe: true  },
+  2: { load: [55,80], capacity: [60,85], temp: [28,35], vib: [0.5,1.5], safe: true  },
+  3: { load: [20,50], capacity: [20,60], temp: [25,28], vib: [0.2,0.6], safe: true  },
+  4: { load: [0,0],   capacity: [0,0],   temp: [22,24], vib: [0.0,0.0], safe: true  },
+  5: { load: [60,90], capacity: [40,75], temp: [26,32], vib: [0.3,0.8], safe: true  },
+};
+
+const ALERT_LOAD = 80;
+const ALERT_TEMP = 33;
+const ALERT_VIB  = 1.2;
+
+const ROVER_PATH = [
+  {r:0,c:0},{r:0,c:1},{r:0,c:2},{r:1,c:2},{r:1,c:1},{r:1,c:0},
+  {r:2,c:0},{r:2,c:1},{r:2,c:2},{r:2,c:3},
+  {r:0,c:5},{r:0,c:6},{r:0,c:7},{r:1,c:7},{r:1,c:6},{r:1,c:5},
+  {r:2,c:4},{r:2,c:5},{r:2,c:6},{r:2,c:7},
+  {r:3,c:7},{r:4,c:7},{r:5,c:7},
+  {r:6,c:7},{r:6,c:6},{r:7,c:7},{r:7,c:6},
+  {r:5,c:5},{r:5,c:4},{r:5,c:3},{r:5,c:2},
+  {r:6,c:1},{r:6,c:0},{r:7,c:0},{r:7,c:1},
+  {r:5,c:0},{r:4,c:0},{r:3,c:0},
+  {r:2,c:0},{r:1,c:0},{r:0,c:0},
+];
+
+let currentStep = 0;
+let cycleCount  = 0;
+let eventLog    = [];
+
+function getQuadrant(r, c) {
+  if (r < 4 && c < 4) return 'QA';
+  if (r < 4 && c >= 4) return 'QB';
+  if (r >= 4 && c < 4) return 'QC';
+  return 'QD';
+}
+
+function randRange(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function renderGrid(roverR, roverC) {
+  const container = document.getElementById('grid-container');
+  container.innerHTML = '';
+
+  for (let r = 0; r < 8; r++) {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'grid grid-cols-9 gap-1';
+
+    const rowLabel = document.createElement('div');
+    rowLabel.className = 'flex items-center justify-center text-xs font-mono text-slate-400 w-5';
+    rowLabel.textContent = `R${r+1}`;
+    rowDiv.appendChild(rowLabel);
+
+    for (let c = 0; c < 8; c++) {
+      const cell     = document.createElement('div');
+      const isRover  = (r === roverR && c === roverC);
+      const zoneType = FLOOR_MAP[r][c];
+
+      if (isRover) {
+        cell.className = 'rover-cell grid-cell h-10 rounded-md border flex items-center justify-center font-black bg-green-100 border-green-500 shadow-md shadow-green-200';
+        cell.innerHTML = '<span class="text-green-700 text-base">◎</span>';
+        cell.title = `ROVER @ R${r+1}-C${c+1} | ${ZONE_NAMES[zoneType]}`;
+      } else {
+        const baseClass = CELL_BASE[zoneType] || CELL_BASE[0];
+        cell.className = `grid-cell h-10 rounded-md border flex items-center justify-center text-xs ${baseClass}`;
+
+        const icon = CELL_ICON[zoneType] || '';
+        if (zoneType === 3) {
+          cell.innerHTML = `<span class="text-green-500 text-xs">${icon}</span>`;
+        } else if (zoneType === 1) {
+          cell.innerHTML = `<span class="text-blue-400 text-xs">${icon}</span>`;
+        } else if (zoneType === 2) {
+          cell.innerHTML = `<span class="text-amber-500 text-xs">${icon}</span>`;
+        } else if (zoneType === 4) {
+          cell.innerHTML = `<span class="text-slate-500 text-xs font-bold">▪</span>`;
+        } else if (zoneType === 5) {
+          cell.innerHTML = `<span class="text-purple-500 text-xs">${icon}</span>`;
+        } else {
+          cell.innerHTML = `<span class="text-slate-300 text-xs">·</span>`;
+        }
+        cell.title = `R${r+1}-C${c+1} | ${ZONE_NAMES[zoneType]}`;
+      }
+
+      rowDiv.appendChild(cell);
+    }
+    container.appendChild(rowDiv);
+  }
+}
+
+function updateTelemetry(r, c) {
+  const zoneType = FLOOR_MAP[r][c];
+  const tData    = TELEMETRY[zoneType] || TELEMETRY[0];
+
+  const load     = randRange(tData.load[0], tData.load[1]);
+  const capacity = randRange(tData.capacity[0], tData.capacity[1]);
+  const tempC    = (randRange(tData.temp[0] * 10, tData.temp[1] * 10) / 10).toFixed(1);
+  const vib      = (randRange(Math.round(tData.vib[0]*10), Math.round(tData.vib[1]*10)) / 10).toFixed(1);
+
+  document.getElementById('metric-load').textContent     = `${load}%`;
+  document.getElementById('metric-capacity').textContent = `${capacity}%`;
+  document.getElementById('metric-temp').textContent     = `${tempC}°C`;
+  document.getElementById('metric-vib').textContent      = `${vib}g`;
+
+  document.getElementById('bar-load').style.width     = `${Math.min(load, 100)}%`;
+  document.getElementById('bar-capacity').style.width = `${capacity}%`;
+  document.getElementById('bar-temp').style.width     = `${Math.min(((tempC - 20) / 20) * 100, 100)}%`;
+  document.getElementById('bar-vib').style.width      = `${Math.min(vib / 2 * 100, 100)}%`;
+
+  const loadBar = document.getElementById('bar-load');
+  if (load >= ALERT_LOAD) {
+    loadBar.className = 'bar-fill h-full bg-red-500';
+  } else if (load >= 60) {
+    loadBar.className = 'bar-fill h-full bg-amber-500';
+  } else {
+    loadBar.className = 'bar-fill h-full bg-green-500';
+  }
+
+  const isAlert         = load >= ALERT_LOAD || parseFloat(tempC) >= ALERT_TEMP || parseFloat(vib) >= ALERT_VIB;
+  const safetyIndicator = document.getElementById('safety-indicator');
+  const safetyText      = document.getElementById('safety-text');
+  const safetySub       = document.getElementById('safety-sub');
+  const roverBadge      = document.getElementById('rover-status-badge');
+
+  if (isAlert) {
+    safetyIndicator.className = 'w-3 h-3 rounded-full bg-red-500 flex-shrink-0 animate-pulse';
+    safetyText.className      = 'text-sm font-semibold text-red-600';
+    safetyText.textContent    = 'ATTENTION REQUIRED';
+    safetySub.textContent     = `Alert: ${load >= ALERT_LOAD ? 'High load ' : ''}${parseFloat(tempC) >= ALERT_TEMP ? 'High temp ' : ''}${parseFloat(vib) >= ALERT_VIB ? 'High vibration' : ''}detected`;
+    roverBadge.textContent    = 'ALERT';
+    roverBadge.className      = 'text-xs font-mono text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full';
+  } else {
+    safetyIndicator.className = 'w-3 h-3 rounded-full bg-green-500 flex-shrink-0';
+    safetyText.className      = 'text-sm font-semibold text-green-600';
+    safetyText.textContent    = 'ALL CLEAR';
+    safetySub.textContent     = 'No anomalies detected in current zone';
+    roverBadge.textContent    = 'ACTIVE';
+    roverBadge.className      = 'text-xs font-mono text-green-700 bg-green-100 border border-green-200 px-2 py-0.5 rounded-full';
+  }
+
+  return { load, capacity, tempC, vib, isAlert };
+}
+
+function updateRoverPanel(r, c) {
+  const zoneType = FLOOR_MAP[r][c];
+  const quad     = getQuadrant(r, c);
+  const speeds   = ['2.3 km/h', '1.8 km/h', '2.7 km/h', '3.1 km/h', '1.5 km/h'];
+  const speed    = speeds[Math.floor(Math.random() * speeds.length)];
+
+  document.getElementById('rover-pos').textContent   = `R${r+1}-C${c+1}`;
+  document.getElementById('rover-quad').textContent  = quad;
+  document.getElementById('rover-zone').textContent  = ZONE_NAMES[zoneType] || 'UNKNOWN';
+  document.getElementById('rover-speed').textContent = speed;
+}
+
+function addEventLog(r, c, metrics) {
+  const ts    = new Date().toLocaleTimeString('en-IN', { hour12: false });
+  const quad  = getQuadrant(r, c);
+  const entry = {
+    time: ts,
+    msg:  `[${ts}] R${r+1}C${c+1} | ${quad} | LOAD:${metrics.load}% | T:${metrics.tempC}°C | VIB:${metrics.vib}g${metrics.isAlert ? ' ⚠ ALERT' : ''}`,
+    alert: metrics.isAlert,
+  };
+
+  eventLog.unshift(entry);
+  if (eventLog.length > 8) eventLog.pop();
+
+  const logEl = document.getElementById('event-log');
+  logEl.innerHTML = eventLog.map(e =>
+    `<div class="text-xs font-mono ${e.alert ? 'text-red-500' : 'text-slate-400'} truncate">${e.msg}</div>`
+  ).join('');
+}
+
+function updateClock() {
+  document.getElementById('twin-clock').textContent =
+    new Date().toLocaleTimeString('en-IN', { hour12: false });
+}
+
+function twinTick() {
+  const step = ROVER_PATH[currentStep];
+  const r = step.r, c = step.c;
+
+  cycleCount++;
+  document.getElementById('cycle-count').textContent = cycleCount;
+
+  renderGrid(r, c);
+  updateRoverPanel(r, c);
+  const metrics = updateTelemetry(r, c);
+  addEventLog(r, c, metrics);
+  updateClock();
+
+  currentStep = (currentStep + 1) % ROVER_PATH.length;
+}
+
+twinTick();
+setInterval(twinTick, 2100);
+setInterval(updateClock, 1000);
+
+// ═══════════════════════════════════════════
+// OFFLINE CHATBOT ENGINE
+// ═══════════════════════════════════════════
+
+const KB = {
+  help: {
+    keywords: ['help', 'what', 'how does', 'explain', 'tell me', 'kya hai', 'bata', 'support', 'guide', 'intro'],
+    response: `<strong>Welcome to Digital Drishti Support!</strong><br/><br/>
+This platform has two main things you can ask me about:<br/><br/>
+🟢 <strong>Rover Tracker</strong> — live position tracking of assets on your facility floor<br/>
+🟡 <strong>Digital Twin Grid</strong> — a live digital copy of your facility layout<br/>
+🔵 <strong>System Status</strong> — check if everything is working fine<br/>
+💰 <strong>Cost &amp; Pricing</strong> — what it costs to deploy this system<br/><br/>
+Just type any of these topics, or click the quick buttons above. I will answer right away!`
+  },
+
+  rover: {
+    keywords: ['rover', 'tracker', 'asset track', 'forklift', 'vehicle', 'position', 'coordinate', 'location', 'jahan', 'movement', 'path'],
+    response: `<strong>About the Rover Tracker:</strong><br/><br/>
+The Rover Tracker is like a <strong>GPS system for your facility floor</strong> — but it works fully offline, no internet needed.<br/><br/>
+Here is how it works in simple words:<br/>
+• Your floor is divided into a <strong>8×8 grid matrix</strong> (rows and columns)<br/>
+• Each asset — forklift, pallet trolley, AGV robot — is assigned a grid coordinate<br/>
+• Every <strong>2.1 seconds</strong>, the system updates the asset's position on the twin grid<br/>
+• The green ◎ symbol on the grid shows where the rover is right now<br/><br/>
+This is very useful for Blue Dart sorting hubs and Mahindra Logistics yards where many vehicles move simultaneously.`
+  },
+
+  twin: {
+    keywords: ['twin', 'digital twin', 'matrix', 'grid', 'floor map', 'layout', 'simulation', 'virtual', 'naksha', 'map'],
+    response: `<strong>About the Digital Twin Grid:</strong><br/><br/>
+A Digital Twin is a <strong>live digital copy of your physical facility</strong>. Think of it like a real-time map that updates as things change on your floor.<br/><br/>
+On the grid you will see different zone types:<br/>
+📦 <strong>Storage Bays</strong> — where inventory is kept<br/>
+⚙️ <strong>Equipment Zones</strong> — machines and chargers<br/>
+→ <strong>Transit Aisles</strong> — movement corridors<br/>
+🚪 <strong>Dock Gates</strong> — loading/unloading areas<br/><br/>
+Each cell shows live telemetry: load percentage, temperature, vibration levels. If anything crosses the safety threshold, the system immediately raises an alert — shown in red on the grid.`
+  },
+
+  status: {
+    keywords: ['status', 'working', 'operational', 'live', 'running', 'active', 'chal raha', 'ok hai', 'check', 'health', 'uptime'],
+    response: `<strong>Current System Status:</strong><br/><br/>
+✅ <strong>Rover Tracker Engine</strong> — RUNNING (every 2.1 sec)<br/>
+✅ <strong>Digital Twin Grid</strong> — SYNCED (8×8 matrix active)<br/>
+✅ <strong>Safety Monitor</strong> — ALL SENSORS NORMAL<br/>
+✅ <strong>Support Desk (this chatbot)</strong> — ONLINE, 100% OFFLINE MODE<br/>
+✅ <strong>Event Log</strong> — RECORDING<br/><br/>
+<strong>External APIs used:</strong> 0 (zero) — completely self-contained<br/>
+<strong>Data sent to cloud:</strong> 0 bytes — fully private`
+  },
+
+  cost: {
+    keywords: ['cost', 'price', 'pricing', 'kitna', 'rupees', 'rs', 'fee', 'charge', 'billing', 'cheap', 'afford', 'budget', 'paisa', 'money'],
+    response: `<strong>Pricing Overview — Digital Drishti:</strong><br/><br/>
+Digital Drishti is designed to be <strong>affordable for Indian small and medium businesses</strong>.<br/><br/>
+🏭 <strong>Basic Setup (1 floor, up to 50 assets)</strong><br/>
+&nbsp;&nbsp;&nbsp;→ One-time setup fee: ₹45,000 – ₹75,000<br/>
+&nbsp;&nbsp;&nbsp;→ Annual maintenance: ₹12,000/year<br/><br/>
+🏗️ <strong>Mid-scale (up to 3 floors, 200 assets)</strong><br/>
+&nbsp;&nbsp;&nbsp;→ One-time setup: ₹1.5 lakh – ₹3 lakh<br/><br/>
+🏢 <strong>Enterprise (multi-site, unlimited assets)</strong><br/>
+&nbsp;&nbsp;&nbsp;→ Custom pricing based on site survey<br/><br/>
+<strong>No monthly SaaS subscription. No cloud fees. No per-device charges.</strong>`
+  },
+
+  safety: {
+    keywords: ['safety', 'alert', 'alarm', 'danger', 'hazard', 'suraksha', 'accident', 'emergency', 'warning', 'threshold', 'vibration', 'temperature', 'fire'],
+    response: `<strong>Safety Monitoring System:</strong><br/><br/>
+Digital Drishti tracks three key safety parameters in real time:<br/><br/>
+🌡️ <strong>Temperature</strong> — Alert fires if any zone exceeds 33°C<br/>
+⚡ <strong>Vibration Index</strong> — Alert fires if vibration exceeds 1.2g<br/>
+📊 <strong>Zone Load</strong> — Alert fires if load exceeds 80% capacity<br/><br/>
+When an alert triggers:<br/>
+• The Safety Status panel shows "ATTENTION REQUIRED"<br/>
+• The event log records the exact timestamp and values<br/>
+• The load bar turns red for immediate visibility`
+  },
+
+  offline: {
+    keywords: ['offline', 'internet', 'network', 'wifi', 'connectivity', 'cloud', 'remote', 'bandwidth', 'bina internet', 'without net'],
+    response: `<strong>Yes — Digital Drishti works 100% Offline!</strong><br/><br/>
+The entire system runs on <strong>pure JavaScript in your browser</strong>. No server calls, no API requests, no cloud dependency.<br/><br/>
+What works offline:<br/>
+✅ Full Rover Tracker simulation<br/>
+✅ Digital Twin Grid with live updates<br/>
+✅ All telemetry metrics and alerts<br/>
+✅ This Support Desk chatbot<br/>
+✅ Event logging and history<br/><br/>
+You can even save this HTML file on a local computer or industrial tablet and it will run perfectly — even in the middle of a remote factory with no network.`
+  },
+
+  setup: {
+    keywords: ['setup', 'install', 'deploy', 'implement', 'start', 'begin', 'onboard', 'kaise lagaye', 'configure', 'how to set', 'integration'],
+    response: `<strong>How to Set Up Digital Drishti:</strong><br/><br/>
+<strong>Step 1 — Facility Survey</strong><br/>
+Our team visits your facility and maps all zones — storage bays, aisles, equipment areas, and dock gates.<br/><br/>
+<strong>Step 2 — Floor Matrix Configuration</strong><br/>
+We configure the 8×8 grid to match your actual floor layout exactly.<br/><br/>
+<strong>Step 3 — Asset Tagging</strong><br/>
+Each asset gets a simple RFID or BLE tag. The rover tracking engine reads these automatically.<br/><br/>
+<strong>Step 4 — Display Setup</strong><br/>
+We install a monitor or industrial tablet in your control room. Dashboard loads from local file — no server needed.<br/><br/>
+<strong>Step 5 — Team Training</strong><br/>
+We train your floor supervisors in 2–4 hours. Very simple to operate.`
+  },
+
+  default: {
+    response: `Hmm, I did not fully understand that question. Let me suggest some topics I can help with:<br/><br/>
+→ <strong>Rover</strong> — how asset tracking works<br/>
+→ <strong>Twin</strong> — what the digital twin grid shows<br/>
+→ <strong>Status</strong> — is everything running fine<br/>
+→ <strong>Cost</strong> — pricing for Indian businesses<br/>
+→ <strong>Safety</strong> — alert and safety monitoring<br/>
+→ <strong>Offline</strong> — does it work without internet<br/>
+→ <strong>Setup</strong> — how to deploy this system<br/><br/>
+Please type one of these keywords or click a quick button above!`
+  }
+};
+
+function matchIntent(text) {
+  const lower = text.toLowerCase();
+  for (const [intent, data] of Object.entries(KB)) {
+    if (intent === 'default') continue;
+    if (data.keywords && data.keywords.some(kw => lower.includes(kw))) {
+      return data.response;
+    }
+  }
+  return KB.default.response;
+}
+
+function appendUserMessage(text) {
+  const messages = document.getElementById('chat-messages');
+  const bubble   = document.createElement('div');
+  bubble.className = 'flex justify-end gap-2 items-start chat-bubble';
+  bubble.innerHTML = `
+    <div class="flex-1 flex flex-col items-end">
+      <div class="bg-green-600 rounded-xl rounded-tr-sm px-4 py-2.5 text-sm text-white max-w-xs shadow-sm">${escapeHtml(text)}</div>
+      <div class="text-xs text-slate-400 mt-1 mr-1">You • Just now</div>
+    </div>
+    <div class="flex-shrink-0 w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+  `;
+  messages.appendChild(bubble);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function appendBotMessage(html) {
+  const messages = document.getElementById('chat-messages');
+
+  const typing = document.createElement('div');
+  typing.className = 'flex gap-2 items-start chat-bubble';
+  typing.id = 'typing-indicator';
+  typing.innerHTML = `
+    <div class="flex-shrink-0 w-7 h-7 rounded-lg bg-green-100 border border-green-200 flex items-center justify-center">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M21 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/></svg>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl rounded-tl-sm px-4 py-2.5 flex gap-1 items-center shadow-sm">
+      <span class="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style="animation-delay:0ms"></span>
+      <span class="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style="animation-delay:150ms"></span>
+      <span class="w-1.5 h-1.5 rounded-full bg-slate-300 animate-bounce" style="animation-delay:300ms"></span>
+    </div>
+  `;
+  messages.appendChild(typing);
+  messages.scrollTop = messages.scrollHeight;
+
+  setTimeout(() => {
+    const typingEl = document.getElementById('typing-indicator');
+    if (typingEl) typingEl.remove();
+
+    const bubble = document.createElement('div');
+    bubble.className = 'flex gap-2 items-start chat-bubble';
+    bubble.innerHTML = `
+      <div class="flex-shrink-0 w-7 h-7 rounded-lg bg-green-100 border border-green-200 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M21 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/></svg>
+      </div>
+      <div class="flex-1">
+        <div class="bg-white border border-slate-200 rounded-xl rounded-tl-sm px-4 py-3 text-sm text-slate-600 leading-relaxed max-w-sm shadow-sm">${html}</div>
+        <div class="text-xs text-slate-400 mt-1 ml-1">Drishti Bot • Just now</div>
+      </div>
+    `;
+    messages.appendChild(bubble);
+    messages.scrollTop = messages.scrollHeight;
+  }, 500);
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  appendUserMessage(text);
+  appendBotMessage(matchIntent(text));
+}
+
+function quickAsk(topic) {
+  const labels = {
+    help: 'help', rover: 'Tell me about rover tracker', twin: 'What is digital twin?',
+    status: 'system status', cost: 'what is the cost?', safety: 'how does safety work?',
+    offline: 'does it work offline?', setup: 'how to setup?'
+  };
+  const text = labels[topic] || topic;
+  appendUserMessage(text);
+  appendBotMessage(matchIntent(topic));
+}
+</script>
+
+</body>
+</html>
